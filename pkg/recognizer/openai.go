@@ -41,6 +41,11 @@ func NewWhisperAPIRecognizer(apiKey, callsign string, opts ...Option) Recognizer
 	return newOpenAIRecognizer(apiKey, "whisper-1", callsign, opts...)
 }
 
+// NewGPTTranscribeRecognizer creates a new recognizer using OpenAI Platform's GPT-Transcribe model.
+func NewGPTTranscribeRecognizer(apiKey, callsign string, opts ...Option) Recognizer {
+	return newOpenAIRecognizer(apiKey, "gpt-transcribe", callsign, opts...)
+}
+
 // NewGPT4oRecognizer creates a new recognizer using OpenAI Platform's GPT-4o model.
 func NewGPT4oRecognizer(apiKey, callsign string, opts ...Option) Recognizer {
 	return newOpenAIRecognizer(apiKey, "gpt-4o-transcribe", callsign, opts...)
@@ -58,7 +63,7 @@ func NewOpenAIRecognizer(apiKey, callsign string, opts ...Option) Recognizer { /
 	return NewWhisperAPIRecognizer(apiKey, callsign, opts...)
 }
 
-// Recognize implements [Recognizer.Recognize] using OpenAI Platform's hosted GPT4 transcription model.
+// Recognize implements [Recognizer.Recognize] using one of OpenAI Platform's hosted transcription models.
 func (r *openAIRecognizer) Recognize(ctx context.Context, sample []float32, _ bool) (string, error) {
 	log.Debug().Msg("creating WAV from sample")
 	buf, err := createWAV(sample)

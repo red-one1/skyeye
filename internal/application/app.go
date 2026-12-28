@@ -176,6 +176,8 @@ func NewApplication(config conf.Configuration) (*Application, error) {
 		speechRecognizer = recognizer.NewWhisperRecognizer(config.WhisperModel, config.Callsign, recognizerOpts...)
 	case conf.WhisperAPI:
 		speechRecognizer = recognizer.NewWhisperAPIRecognizer(config.OpenAIAPIKey, config.Callsign, recognizerOpts...)
+	case conf.GPTTranscribe:
+		speechRecognizer = recognizer.NewGPTTranscribeRecognizer(config.OpenAIAPIKey, config.Callsign, recognizerOpts...)
 	case conf.GPT4o:
 		speechRecognizer = recognizer.NewGPT4oRecognizer(config.OpenAIAPIKey, config.Callsign, recognizerOpts...)
 	case conf.GPT4oMini:

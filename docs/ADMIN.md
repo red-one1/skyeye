@@ -217,7 +217,11 @@ recognizer: openai-whisper-api
 openai-api-key: APIKEYGOESHERE
 ```
 
-Valid values for `recognizer` are `openai-whisper-api`, `openai-gpt4o` and `openai-gpt4o-mini`. I do not recommend using the GPT4o options at this time, because the GPT4o models lack support for a feature called [prompting](https://platform.openai.com/docs/guides/speech-to-text#prompting) which SkyEye uses to drastically improve recognition of air combat brevity. In playtesting, the Whisper models currently provide significantly better results than the GPT4o models.
+Valid values for `recognizer` are `openai-whisper-api`, `openai-gpt-transcribe`, `openai-gpt4o` and `openai-gpt4o-mini`. I do not recommend using the GPT4o options at this time, because the GPT4o models lack support for a feature called [prompting](https://platform.openai.com/docs/guides/speech-to-text#prompting) which SkyEye uses to drastically improve recognition of air combat brevity. In playtesting, the Whisper models currently provide significantly better results than the GPT4o models.
+
+`openai-gpt-transcribe` uses OpenAI's newer GPT-Transcribe model, which supports prompting. It has not been playtested as much as Whisper.
+
+OpenAI [will shut down](https://developers.openai.com/api/docs/deprecations) the models used by `openai-whisper-api`, `openai-gpt4o` and `openai-gpt4o-mini` on February 26, 2027. Use `openai-gpt-transcribe` or local speech recognition after that date.
 
 ### Local Speech Recognition
 
