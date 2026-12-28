@@ -103,7 +103,7 @@ func TestEncodeVoiceStopsWhenTransmitterIsNotReading(t *testing.T) {
 	c := &Client{txChan: make(chan Transmission, 1), clientInfo: types.ClientInfo{GUID: testSelfGUID}}
 	c.txChan <- Transmission{Audio: make([]float32, frameSize)}
 	requireStopsOnCancel(t, 200*time.Millisecond, func(ctx context.Context) {
-		c.encodeVoice(ctx, make(chan []voice.Packet))
+		c.encodeVoice(ctx, make(chan (<-chan voice.Packet)))
 	})
 }
 

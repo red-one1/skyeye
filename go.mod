@@ -15,6 +15,7 @@ require (
 	github.com/go-audio/aiff v1.1.0
 	github.com/gofrs/flock v0.13.1
 	github.com/gopxl/beep/v2 v2.0.3
+	github.com/gorilla/websocket v1.5.3
 	github.com/hbollon/go-edlib v1.6.0
 	github.com/jba/omap v0.1.0
 	github.com/lithammer/shortuuid/v3 v3.0.7
@@ -137,7 +138,6 @@ require (
 	github.com/google/shlex v0.0.0-20191202100458-e7afc7fbc510 // indirect
 	github.com/google/uuid v1.6.0 // indirect
 	github.com/gordonklaus/ineffassign v0.2.0 // indirect
-	github.com/gorilla/websocket v1.5.3 // indirect
 	github.com/gostaticanalysis/analysisutil v0.7.1 // indirect
 	github.com/gostaticanalysis/comment v1.5.0 // indirect
 	github.com/gostaticanalysis/forcetypeassert v0.2.0 // indirect

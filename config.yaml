@@ -132,6 +132,30 @@
 #coalition: blue
 
 # SPEECH SYNTHESIS
+# Choose "local" to synthesize speech on this computer.
+# Choose "openai" to use the OpenAI API, which requires openai-api-key and
+# paying OpenAI for credits. See docs/ADMIN.md for advantages and disadvantages.
+#synthesizer: local
+#
+# The settings which start with "openai-voice" only apply to the "openai"
+# synthesizer.
+#
+# Select an OpenAI voice. OpenAI recommends "marin" and "cedar". If you don't
+# select one, "marin" is used as the feminine and "cedar" as the masculine voice.
+#openai-voice: marin
+#
+# By default, the GCI starts to speak as soon as the first audio arrives from
+# OpenAI. Set this to false to wait until the whole call has arrived.
+#openai-voice-streaming: true
+#
+# How long to wait for OpenAI to start speaking.
+#openai-voice-timeout: 3s
+#
+# What to do if OpenAI doesn't start speaking in time, or stops in the middle of
+# a call. "local" repeats the call with the local voice. "retry" asks OpenAI
+# once more, and drops the call if that fails too.
+#openai-voice-fallback: local
+#
 # Select a voice (either feminine or masculine). If you don't select one, one
 # is selected for you. This option is not available on macOS.
 #voice: feminine

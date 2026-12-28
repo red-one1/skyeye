@@ -58,6 +58,13 @@ type Application struct {
 	composer composer.Composer
 	// speaker provides text-to-speech synthesis
 	speaker speakers.Speaker
+	// backupSpeaker is used when speaker fails. It is nil if there is no backup.
+	backupSpeaker speakers.Speaker
+	// openAISpeaker is the OpenAI speaker that needs to be run, or nil if OpenAI isn't used for speech.
+	openAISpeaker *speakers.OpenAISpeaker
+	// enableSpeechStreaming controls whether to transmit speech before all of it has been synthesized, if the speaker
+	// supports it.
+	enableSpeechStreaming bool
 	// speakerLock prevents multiple instances from running the speaker at the same time
 	speakerLock *flock.Flock
 	// volume is the audio output volume level
@@ -220,14 +227,9 @@ func NewApplication(config conf.Configuration) (*Application, error) {
 	responseComposer := composer.Composer{Callsign: config.Callsign}
 
 	log.Info().Msg("constructing text-to-speech synthesizer")
-	var synthesizer speakers.Speaker
-	if runtime.GOOS == "darwin" {
-		synthesizer = speakers.NewMacOSSpeaker(config.UseSystemVoice, config.VoiceSpeed)
-	} else {
-		synthesizer, err = speakers.NewPiperSpeaker(config.Voice, config.VoiceSpeed, config.VoicePauseLength)
-		if err != nil {
-			return nil, fmt.Errorf("failed to construct application: %w", err)
-		}
+	synthesizer, backupSynthesizer, openAISpeaker, err := newSpeakers(config)
+	if err != nil {
+		return nil, fmt.Errorf("failed to construct application: %w", err)
 	}
 
 	tracers := make([]traces.Tracer, 0)
@@ -258,6 +260,9 @@ func NewApplication(config conf.Configuration) (*Application, error) {
 		controller:                    gciController,
 		composer:                      responseComposer,
 		speaker:                       synthesizer,
+		backupSpeaker:                 backupSynthesizer,
+		openAISpeaker:                 openAISpeaker,
+		enableSpeechStreaming:         config.EnableOpenAIVoiceStreaming,
 		speakerLock:                   config.VoiceLock,
 		volume:                        config.Volume,
 		tracers:                       tracers,
@@ -270,6 +275,41 @@ func NewApplication(config conf.Configuration) (*Application, error) {
 		exitAfter:                     config.ExitAfter,
 	}
 	return app, nil
+}
+
+// newLocalSpeaker creates the speaker that runs on this computer.
+func newLocalSpeaker(config conf.Configuration) (speakers.Speaker, error) {
+	if runtime.GOOS == "darwin" {
+		return speakers.NewMacOSSpeaker(config.UseSystemVoice, config.VoiceSpeed), nil
+	}
+	return speakers.NewPiperSpeaker(config.Voice, config.VoiceSpeed, config.VoicePauseLength)
+}
+
+// newSpeakers creates the configured speaker and the speaker to use when it fails, which may be nil. If either of them
+// is an OpenAI speaker, it is also returned separately, because it needs to be run.
+func newSpeakers(config conf.Configuration) (speaker speakers.Speaker, backup speakers.Speaker, openAISpeaker *speakers.OpenAISpeaker, err error) {
+	switch config.Synthesizer {
+	case conf.LocalSynthesizer:
+		speaker, err = newLocalSpeaker(config)
+		return speaker, nil, nil, err
+	case conf.OpenAISynthesizer:
+		openAISpeaker = speakers.NewOpenAISpeaker(config.OpenAIAPIKey, config.Voice, config.OpenAIVoice, config.VoiceSpeed, config.OpenAIVoiceTimeout)
+	default:
+		return nil, nil, nil, fmt.Errorf("unrecognized synthesizer %q", config.Synthesizer)
+	}
+
+	switch config.OpenAIVoiceFallback {
+	case conf.FallbackLocal:
+		backup, err = newLocalSpeaker(config)
+	case conf.FallbackRetry:
+		backup = openAISpeaker
+	default:
+		err = fmt.Errorf("unrecognized OpenAI voice fallback %q", config.OpenAIVoiceFallback)
+	}
+	if err != nil {
+		return nil, nil, nil, err
+	}
+	return openAISpeaker, backup, openAISpeaker, nil
 }
 
 // Run implements Application.Run.
@@ -319,7 +359,7 @@ func (a *Application) Run(ctx context.Context, cancel context.CancelFunc, wg *sy
 	requestChan := make(chan Message[any])
 	callChan := make(chan controller.Call)
 	txTextChan := make(chan Message[composer.NaturalLanguageResponse])
-	txAudioChan := make(chan Message[simpleradio.Audio])
+	txAudioChan := make(chan Message[speech])
 
 	log.Info().Msg("starting subroutines")
 	log.Info().Msg("starting speech recognition routine")
@@ -366,6 +406,12 @@ func (a *Application) Run(ctx context.Context, cancel context.CancelFunc, wg *sy
 	wg.Go(func() {
 		a.compose(ctx, callChan, txTextChan)
 	})
+	if a.openAISpeaker != nil {
+		log.Info().Msg("starting OpenAI speaker routine")
+		wg.Go(func() {
+			a.openAISpeaker.Run(ctx)
+		})
+	}
 	log.Info().Msg("starting speech synthesis routine")
 	wg.Go(func() {
 		a.synthesize(ctx, txTextChan, txAudioChan)

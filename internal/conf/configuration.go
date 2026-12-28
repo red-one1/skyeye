@@ -23,6 +23,26 @@ const (
 	GPT4oMini     Recognizer = "openai-gpt4o-mini"
 )
 
+// Synthesizer selects how speech is synthesized.
+type Synthesizer string
+
+const (
+	// LocalSynthesizer uses Piper, or the system's speech synthesis on macOS.
+	LocalSynthesizer Synthesizer = "local"
+	// OpenAISynthesizer uses OpenAI's Realtime API.
+	OpenAISynthesizer Synthesizer = "openai"
+)
+
+// VoiceFallback selects what to do when speech synthesis in the cloud fails or takes too long.
+type VoiceFallback string
+
+const (
+	// FallbackLocal repeats the call with the local synthesizer.
+	FallbackLocal VoiceFallback = "local"
+	// FallbackRetry tries the cloud synthesizer once more, and drops the call if that fails too.
+	FallbackRetry VoiceFallback = "retry"
+)
+
 // Configuration for the SkyEye application.
 type Configuration struct {
 	// ACMIFile is the path to the ACMI file
@@ -68,6 +88,16 @@ type Configuration struct {
 	WhisperModel *whisper.Model
 	// OpenAIAPIKey is the API key for the OpenAI API. It may be empty if local transcription is configured.
 	OpenAIAPIKey string
+	// Synthesizer selects which text-to-speech synthesizer to use.
+	Synthesizer Synthesizer
+	// OpenAIVoice is the name of the OpenAI voice. If it is empty, a voice that matches Voice is used.
+	OpenAIVoice string
+	// EnableOpenAIVoiceStreaming controls whether to start transmitting before OpenAI has generated the whole call.
+	EnableOpenAIVoiceStreaming bool
+	// OpenAIVoiceTimeout is how long to wait for the start of the speech from OpenAI.
+	OpenAIVoiceTimeout time.Duration
+	// OpenAIVoiceFallback selects what to do when OpenAI fails to provide speech.
+	OpenAIVoiceFallback VoiceFallback
 	// Voice is the voice used for SRS transmissions
 	Voice voices.Voice
 	// UseSystemVoice controls whether to use the System Voice on macOS. This allows use of current Siri voices,

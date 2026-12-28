@@ -236,6 +236,35 @@ whisper-model: whisper.bin
 
 ## Speech Synthesis
 
+By default, SkyEye synthesizes speech on the computer it runs on.
+
+### Cloud Speech Synthesis
+
+SkyEye can use OpenAI's `gpt-realtime-2.1-mini` model instead:
+
+```yaml
+synthesizer: openai
+openai-api-key: APIKEYGOESHERE
+```
+
+Consider the following before you use it:
+
+- It sounds more natural than the local voices, and needs very little CPU.
+- It costs money for every call, including automatic broadcasts.
+- It is a conversational model which is instructed to read the text. OpenAI doesn't guarantee that it always does so word for word.
+- It needs a reliable internet connection.
+
+| Setting                  | Default                                 | Description                                                                                                       |
+| ------------------------ | --------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| `openai-voice`           | `marin` (feminine), `cedar` (masculine) | Any voice supported by OpenAI's Realtime API.                                                                     |
+| `openai-voice-streaming` | `true`                                  | Start to transmit when the first audio arrives. If `false`, wait for the whole call.                              |
+| `openai-voice-timeout`   | `3s`                                    | How long to wait for the first audio.                                                                             |
+| `openai-voice-fallback`  | `local`                                 | If OpenAI is too slow or fails: `local` repeats the call with the local voice, `retry` asks OpenAI one more time. |
+
+If OpenAI fails in the middle of a streamed call, players hear the beginning of the call, and then the whole call again.
+
+`voice-playback-speed` and `voice-volume` apply to both synthesizers. `voice-playback-pause` only applies to the local voices.
+
 ### Windows and Linux
 
 SkyEye bundles two AI generated voices on Windows and Linux:

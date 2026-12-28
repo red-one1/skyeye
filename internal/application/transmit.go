@@ -10,7 +10,7 @@ import (
 )
 
 // transmit sends audio to SRS for transmission.
-func (a *Application) transmit(ctx context.Context, in <-chan Message[simpleradio.Audio]) {
+func (a *Application) transmit(ctx context.Context, in <-chan Message[speech]) {
 	for {
 		select {
 		case <-ctx.Done():
@@ -23,11 +23,12 @@ func (a *Application) transmit(ctx context.Context, in <-chan Message[simpleradi
 }
 
 // transmitMessage submits a single audio sample to SRS.
-func (a *Application) transmitMessage(rCtx context.Context, audio simpleradio.Audio) {
+func (a *Application) transmitMessage(rCtx context.Context, s speech) {
 	transmission := simpleradio.Transmission{
 		TraceID:    traces.GetTraceID(rCtx),
 		ClientName: traces.GetClientName(rCtx),
-		Audio:      audio,
+		Audio:      s.audio,
+		Stream:     s.stream,
 	}
 
 	log.Info().Str("traceID", transmission.TraceID).Msg("transmitting audio")

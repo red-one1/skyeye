@@ -26,6 +26,9 @@ type Transmission struct {
 	ClientName string
 	// Audio sample for the transmission.
 	Audio Audio
+	// Stream provides the audio of an outgoing transmission in pieces, so that the transmission can start before all of
+	// the audio is available. It must be closed at the end of the transmission. If it is set, Audio is ignored.
+	Stream <-chan Audio
 }
 
 // Client is a SimpleRadio-Standalone Client.
@@ -213,7 +216,7 @@ func (c *Client) Run(ctx context.Context, wg *sync.WaitGroup) error {
 	wg.Go(func() { c.receiveVoice(ctx, udpVoiceRxChan, voiceBytesRxChan) })
 	wg.Go(func() { c.decodeVoice(ctx, voiceBytesRxChan) })
 
-	voicePacketsTxChan := make(chan []voice.Packet, 3)
+	voicePacketsTxChan := make(chan (<-chan voice.Packet), 3)
 	wg.Go(func() { c.encodeVoice(ctx, voicePacketsTxChan) })
 	wg.Go(func() { c.transmitPackets(ctx, voicePacketsTxChan) })
 	wg.Go(func() { c.receiveUDP(ctx, udpPingRxChan, udpVoiceRxChan) })

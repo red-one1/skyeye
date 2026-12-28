@@ -31,6 +31,7 @@ import (
 	"github.com/dharmab/skyeye/pkg/coalitions"
 	"github.com/dharmab/skyeye/pkg/encyclopedia"
 	"github.com/dharmab/skyeye/pkg/locations"
+	"github.com/dharmab/skyeye/pkg/synthesizer/speakers"
 	"github.com/dharmab/skyeye/pkg/synthesizer/voices"
 	"github.com/ggerganov/whisper.cpp/bindings/go/pkg/whisper"
 )
@@ -60,6 +61,11 @@ var (
 	whisperModelPath              string
 	recognizerLockPath            string
 	openAIAPIKey                  string
+	synthesizerName               string
+	openAIVoice                   string
+	enableOpenAIVoiceStreaming    bool
+	openAIVoiceTimeout            time.Duration
+	openAIVoiceFallbackName       string
 	voiceName                     string
 	useSystemVoice                bool
 	mute                          bool
@@ -139,6 +145,14 @@ func init() {
 	skyeye.Flags().StringVar(&recognizerLockPath, "recognizer-lock-path", "", "Path to lock file for concurrent speech-to-text when using multiple instances")
 
 	// Text-to-speech
+	synthesizerFlag := cli.NewEnum(&synthesizerName, "Synthesizer", string(conf.LocalSynthesizer), string(conf.OpenAISynthesizer))
+	skyeye.Flags().Var(synthesizerFlag, "synthesizer", "Text-to-speech synthesizer to use (local, openai)")
+	openAIVoiceFlag := cli.NewEnum(&openAIVoice, "OpenAIVoice", "", speakers.OpenAIVoices...)
+	skyeye.Flags().Var(openAIVoiceFlag, "openai-voice", fmt.Sprintf("OpenAI voice to use (%s). Chosen to match --voice if not provided. Only used by the openai synthesizer", strings.Join(speakers.OpenAIVoices, ", ")))
+	skyeye.Flags().BoolVar(&enableOpenAIVoiceStreaming, "openai-voice-streaming", true, "Start transmitting before OpenAI has generated the whole call. Only used by the openai synthesizer")
+	skyeye.Flags().DurationVar(&openAIVoiceTimeout, "openai-voice-timeout", 3*time.Second, "How long to wait for OpenAI to start speaking. Only used by the openai synthesizer")
+	openAIVoiceFallbackFlag := cli.NewEnum(&openAIVoiceFallbackName, "Fallback", string(conf.FallbackLocal), string(conf.FallbackRetry))
+	skyeye.Flags().Var(openAIVoiceFallbackFlag, "openai-voice-fallback", "What to do when OpenAI fails to speak in time: use the local synthesizer (local), or try OpenAI once more and then drop the call (retry). Only used by the openai synthesizer")
 	voiceFlag := cli.NewEnum(&voiceName, "Voice", "", "feminine", "masculine")
 	skyeye.Flags().Var(voiceFlag, "voice", "Voice to use for SRS transmissions (feminine, masculine). Automatically chosen if not provided.")
 	skyeye.Flags().Float64Var(&voiceSpeed, "voice-playback-speed", 1.0, "How quickly the GCI speaks (values below 1.0 are faster and above are slower).")
@@ -292,6 +306,16 @@ func loadWhisperModel() *whisper.Model {
 	return &whisperModel
 }
 
+// checkOpenAISettings checks the settings which are only needed when using OpenAI Platform.
+func checkOpenAISettings() {
+	if synthesizerName == string(conf.OpenAISynthesizer) && openAIAPIKey == "" {
+		log.Fatal().Msg("openai-api-key is required when synthesizer is set to " + string(conf.OpenAISynthesizer))
+	}
+	if openAIVoiceTimeout <= 0 {
+		log.Fatal().Stringer("openai-voice-timeout", openAIVoiceTimeout).Msg("openai-voice-timeout must be positive")
+	}
+}
+
 func randomizer() (rando *rand.Rand) {
 	hour := time.Now().Hour()
 	seed := time.Now().YearDay()
@@ -428,6 +452,7 @@ func run(_ *cobra.Command, _ []string) {
 
 	log.Info().Msg("loading configuration")
 	coalition := loadCoalition()
+	checkOpenAISettings()
 	whisperModel := loadWhisperModel()
 	rando := randomizer()
 	voice := loadVoice(rando)
@@ -458,6 +483,11 @@ func run(_ *cobra.Command, _ []string) {
 		RecognizerLock:                recognizerLock,
 		WhisperModel:                  whisperModel,
 		OpenAIAPIKey:                  openAIAPIKey,
+		Synthesizer:                   conf.Synthesizer(synthesizerName),
+		OpenAIVoice:                   openAIVoice,
+		EnableOpenAIVoiceStreaming:    enableOpenAIVoiceStreaming,
+		OpenAIVoiceTimeout:            openAIVoiceTimeout,
+		OpenAIVoiceFallback:           conf.VoiceFallback(openAIVoiceFallbackName),
 		Voice:                         voice,
 		UseSystemVoice:                useSystemVoice,
 		VoiceLock:                     voiceLock,
