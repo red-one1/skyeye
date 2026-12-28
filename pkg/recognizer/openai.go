@@ -41,11 +41,6 @@ func NewWhisperAPIRecognizer(apiKey, callsign string, opts ...Option) Recognizer
 	return newOpenAIRecognizer(apiKey, "whisper-1", callsign, opts...)
 }
 
-// NewGPTTranscribeRecognizer creates a new recognizer using OpenAI Platform's GPT-Transcribe model.
-func NewGPTTranscribeRecognizer(apiKey, callsign string, opts ...Option) Recognizer {
-	return newOpenAIRecognizer(apiKey, "gpt-transcribe", callsign, opts...)
-}
-
 // NewGPT4oRecognizer creates a new recognizer using OpenAI Platform's GPT-4o model.
 func NewGPT4oRecognizer(apiKey, callsign string, opts ...Option) Recognizer {
 	return newOpenAIRecognizer(apiKey, "gpt-4o-transcribe", callsign, opts...)

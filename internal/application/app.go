@@ -174,7 +174,19 @@ func NewApplication(config conf.Configuration) (*Application, error) {
 		locationNames = append(locationNames, loc.Names...)
 	}
 
-	recognizerOpts := []recognizer.Option{recognizer.WithLocations(locationNames)}
+	var rdr *radar.Radar // constructed below, before the recognizer is used
+	currentCallsigns := func() []string {
+		// Players on frequency come first, because the number of names is limited.
+		playerNames := srsClient.HumanNamesOnFrequency()
+		for _, trackfile := range rdr.FindByCoalition(config.Coalition) {
+			playerNames = append(playerNames, trackfile.Contact.Name)
+		}
+		return spokenNames(playerNames)
+	}
+	recognizerOpts := []recognizer.Option{
+		recognizer.WithLocations(locationNames),
+		recognizer.WithCallsigns(currentCallsigns),
+	}
 
 	log.Info().Msg("constructing speech-to-text recognizer")
 	var speechRecognizer recognizer.Recognizer
@@ -209,7 +221,7 @@ func NewApplication(config conf.Configuration) (*Application, error) {
 	if config.ThreatMonitoringRequiresSRS {
 		radarSRSClient = srsClient
 	}
-	rdr := radar.New(config.Coalition, starts, updates, fades, config.MandatoryThreatRadius, config.ThreatBRAABearingSpread, config.ThreatBRAARangeSpread, config.EnableTerrainDetection, radarSRSClient)
+	rdr = radar.New(config.Coalition, starts, updates, fades, config.MandatoryThreatRadius, config.ThreatBRAABearingSpread, config.ThreatBRAARangeSpread, config.EnableTerrainDetection, radarSRSClient)
 	log.Info().Msg("constructing GCI controller")
 	gciController := controller.New(
 		rdr,
