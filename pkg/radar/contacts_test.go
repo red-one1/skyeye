@@ -300,3 +300,34 @@ func TestValues(t *testing.T) {
 	assert.True(t, foundMobius)
 	assert.True(t, foundYellow)
 }
+
+func TestDatabaseCallsignNumbersMustMatch(t *testing.T) {
+	t.Parallel()
+	tests := []struct {
+		name     string
+		contacts []string
+		heard    string
+		expected string
+	}{
+		{"exact", []string{"Wombat 1-1", "Wombat 1-2"}, "wombat 1 1", "wombat 1 1"},
+		{"misheard name", []string{"Wombat 1-1", "Wombat 1-2 | Reaper"}, "lombard 1 2", "wombat 1 2"},
+		{"wingman", []string{"Wombat 1-2"}, "wombat 1 1", ""},
+		{"swapped numbers", []string{"Wombat 1-2"}, "wombat 2 1", ""},
+		{"missing number", []string{"Wombat 1-2"}, "wombat 1", ""},
+		{"no numbers heard", []string{"Mobius 1"}, "mobius", "mobius 1"},
+		{"no numbers in name", []string{"Longcallsign"}, "longcallsign 1", "longcallsign"},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			t.Parallel()
+			db := newContactDatabase()
+			for i, name := range test.contacts {
+				db.set(trackfiles.New(trackfiles.Labels{ID: uint64(i + 1), Name: name, Coalition: coalitions.Blue, ACMIName: "F-15C"}))
+			}
+			found, trackfile, ok := db.getByCallsignAndCoalititon(test.heard, coalitions.Blue)
+			assert.Equal(t, test.expected, found)
+			assert.Equal(t, test.expected != "", ok)
+			assert.Equal(t, ok, trackfile != nil)
+		})
+	}
+}

@@ -17,7 +17,7 @@
 
 ### ⚠️ If the bot responds but doesn't seem to see you on scope
 
-- Double check that your in-game name matches the callsign you are providing to the bot.
+- Double check that your in-game name matches the callsign you are providing to the bot. The bot can correct a misheard name, but the numbers have to match.
 - If you joined shortly after the mission started, try returning to spectators and re-slotting, or disconnecting and reconnecting. It seems that joining a mission too soon may sometimes make you invisible in TacView.
 - If you haven't moved your aircraft for a few minutes, try again after moving slightly. Sometimes TacView stops sending position updates for a stationary object to reduce bandwidth usage, and the bot may not consider you to be visible as a result.
 - If your aircraft took slight damage at some point, try returning to spectators and re-slotting. You may have become invisible due to the game marking your plane as destroyed.
