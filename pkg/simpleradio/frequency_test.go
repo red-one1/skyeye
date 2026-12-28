@@ -121,6 +121,7 @@ func TestClientsOnFrequency(t *testing.T) {
 	assert.Equal(t, 3, c.ClientsOnFrequency(), "off-frequency and opposing coalition peers excluded")
 	assert.Equal(t, 2, c.HumansOnFrequency())
 	assert.Equal(t, 1, c.BotsOnFrequency())
+	assert.ElementsMatch(t, []string{"Eagle 1", "Eagle 2"}, c.HumanNamesOnFrequency())
 
 	assert.True(t, c.IsOnFrequency("Eagle 1"))
 	assert.False(t, c.IsOnFrequency("Eagle 3"), "tuned to a different frequency")

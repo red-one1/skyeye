@@ -122,6 +122,19 @@ func (c *Client) HumansOnFrequency() int {
 	return count
 }
 
+// HumanNamesOnFrequency returns the names of the human peers on the client's frequencies.
+func (c *Client) HumanNamesOnFrequency() []string {
+	c.clientsLock.RLock()
+	defer c.clientsLock.RUnlock()
+	names := make([]string, 0, len(c.clients))
+	for _, client := range c.clients {
+		if ok := c.clientInfo.RadioInfo.IsOnFrequency(client.RadioInfo); ok && !isBot(client) {
+			names = append(names, client.Name)
+		}
+	}
+	return names
+}
+
 // BotsOnFrequency returns the number of bot peers on the client's frequencies.
 // A bot peer is any client whose name ends with "[BOT]".
 func (c *Client) BotsOnFrequency() int {
