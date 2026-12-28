@@ -3,7 +3,9 @@ package radar
 import (
 	"iter"
 	"slices"
+	"strings"
 	"sync"
+	"unicode"
 
 	"github.com/dharmab/skyeye/pkg/callsigns"
 	"github.com/dharmab/skyeye/pkg/coalitions"
@@ -31,7 +33,7 @@ func newContactDatabase() *contactDatabase {
 
 // getByCallsignAndCoalititon returns the trackfile with the lowest edit distance to the given callsign, or nil if no closely named trackfile was found.
 // The second return value is true if a trackfile was found, and false otherwise.
-// The callsign in the trackfile may differ from the input callsign!
+// The callsign in the trackfile may differ from the input callsign! However, if both of them have numbers, the numbers are the same.
 func (db *contactDatabase) getByCallsignAndCoalititon(callsign string, coalition coalitions.Coalition) (string, *trackfiles.Trackfile, bool) {
 	logger := log.With().Str("callsign", callsign).Str("coalition", coalition.String()).Logger()
 	db.lock.RLock()
@@ -54,7 +56,10 @@ func (db *contactDatabase) getByCallsignAndCoalititon(callsign string, coalition
 	} else {
 		keys := make([]string, 0, len(normalized))
 		for k := range normalized {
-			keys = append(keys, k)
+			// Otherwise, a pilot who isn't on the scope would be mistaken for their wingman.
+			if !hasDifferentNumbers(callsign, k) {
+				keys = append(keys, k)
+			}
 		}
 		logger.Info().Msg("callsign not found in index, attempting fuzzy search")
 		var err error
@@ -71,6 +76,22 @@ func (db *contactDatabase) getByCallsignAndCoalititon(callsign string, coalition
 		return "", nil, false
 	}
 	return foundCallsign, contact, true
+}
+
+// hasDifferentNumbers returns true if both callsigns have numbers and the numbers are different.
+func hasDifferentNumbers(a, b string) bool {
+	numbersA, numbersB := digits(a), digits(b)
+	return numbersA != "" && numbersB != "" && numbersA != numbersB
+}
+
+// digits returns only the digits of a string.
+func digits(s string) string {
+	return strings.Map(func(r rune) rune {
+		if unicode.IsDigit(r) {
+			return r
+		}
+		return -1
+	}, s)
 }
 
 // getByID returns the trackfile for the given unit ID, or nil if no trackfile was found.
