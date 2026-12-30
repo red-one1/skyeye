@@ -170,3 +170,26 @@ func TestHandleVector_Tanker_ProbeReceiverMatchesBasketTanker(t *testing.T) {
 	assert.InDelta(t, 20000.0, resp.BRA.Altitude().Feet(), altitudeDeltaFeet)
 	assert.Nil(t, resp.Vector)
 }
+
+func TestHandleVector_UsesMapProjection(t *testing.T) {
+	t.Parallel()
+	locs := []locations.Location{
+		{Names: []string{"home plate"}, Longitude: 34.0, Latitude: 69.0},
+	}
+	h := newKolaTestHarness(t, locs)
+	h.insertAircraft(t, "Eagle 1 Reaper", acmiFA18C, coalitions.Blue, kolaBullseye)
+	h.insertAircraft(t, "Arco 1", acmiKC135MPRS, coalitions.Blue, orb.Point{34.0, 69.0})
+	expected := 78.3 - h.rdr.Declination(kolaBullseye).Degrees()
+
+	h.ctrl.HandleVector(h.ctx, &brevity.VectorRequest{Callsign: "eagle 1", Location: "home plate"})
+	resp, ok := h.expectResponse(t).(brevity.VectorResponse)
+	require.True(t, ok)
+	require.NotNil(t, resp.Vector)
+	assert.InDelta(t, expected, resp.Vector.Bearing().Degrees(), 1.0)
+
+	h.ctrl.HandleVector(h.ctx, &brevity.VectorRequest{Callsign: "eagle 1", Location: brevity.LocationTanker})
+	resp, ok = h.expectResponse(t).(brevity.VectorResponse)
+	require.True(t, ok)
+	require.NotNil(t, resp.BRA)
+	assert.InDelta(t, expected, resp.BRA.Bearing().Degrees(), 1.0)
+}

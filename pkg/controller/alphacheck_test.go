@@ -38,3 +38,17 @@ func TestHandleAlphaCheck_CallsignNotOnRadar(t *testing.T) {
 	assert.False(t, resp.Status)
 	assert.Nil(t, resp.Location)
 }
+
+func TestHandleAlphaCheck_UsesMapProjection(t *testing.T) {
+	t.Parallel()
+	h := newKolaTestHarness(t, nil)
+	h.insertAircraft(t, "Eagle 1 Reaper", acmiF15C, coalitions.Blue, orb.Point{34.0, 69.0})
+
+	h.ctrl.HandleAlphaCheck(h.ctx, &brevity.AlphaCheckRequest{Callsign: "eagle 1"})
+	got := h.expectResponse(t)
+	resp, ok := got.(brevity.AlphaCheckResponse)
+	require.True(t, ok)
+	require.NotNil(t, resp.Location)
+	declination := h.rdr.Declination(kolaBullseye).Degrees()
+	assert.InDelta(t, 78.3-declination, resp.Location.Bearing().Degrees(), 1.0)
+}

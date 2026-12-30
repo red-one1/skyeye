@@ -57,8 +57,8 @@ func (c *Controller) HandleVector(ctx context.Context, request *brevity.VectorRe
 		origin := trackfile.LastKnown().Point
 		target := targetLocation.Point()
 		declination := c.scope.Declination(origin)
-		bearing := spatial.TrueBearing(origin, target).Magnetic(declination)
-		distance := spatial.Distance(origin, target)
+		bearing := spatial.TrueBearing(origin, target, c.withProjection()).Magnetic(declination)
+		distance := spatial.Distance(origin, target, c.withProjection())
 		response.Vector = brevity.NewVector(bearing, distance)
 	}
 
@@ -93,8 +93,8 @@ func (c *Controller) handleTankerVector(ctx context.Context, trackfile *trackfil
 
 	tankerPoint := tanker.LastKnown().Point
 	declination := c.scope.Declination(origin)
-	bearing := spatial.TrueBearing(origin, tankerPoint).Magnetic(declination)
-	distance := spatial.Distance(origin, tankerPoint)
+	bearing := spatial.TrueBearing(origin, tankerPoint, c.withProjection()).Magnetic(declination)
+	distance := spatial.Distance(origin, tankerPoint, c.withProjection())
 	altitude := tanker.LastKnown().Altitude
 	response.BRA = brevity.NewBRA(bearing, distance, altitude)
 	response.Track = tanker.Direction()

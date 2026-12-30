@@ -31,12 +31,28 @@ type controllerTestHarness struct {
 
 func newControllerTestHarness(t *testing.T, locs []locations.Location) *controllerTestHarness {
 	t.Helper()
+	return newControllerTestHarnessAt(t, locs, orb.Point{30.0, 40.0}, false)
+}
+
+// kolaBullseye is far enough east of the Kola map's central meridian that grid
+// north and true north differ by about 11 degrees.
+var kolaBullseye = orb.Point{33.0, 69.0}
+
+// newKolaTestHarness sets up a harness on the Kola map with terrain detection
+// enabled.
+func newKolaTestHarness(t *testing.T, locs []locations.Location) *controllerTestHarness {
+	t.Helper()
+	return newControllerTestHarnessAt(t, locs, kolaBullseye, true)
+}
+
+func newControllerTestHarnessAt(t *testing.T, locs []locations.Location, bullseye orb.Point, enableTerrainDetection bool) *controllerTestHarness {
+	t.Helper()
 	starts := make(chan sim.Started)
 	updates := make(chan sim.Updated, 16)
 	fades := make(chan sim.Faded)
-	rdr := radar.New(coalitions.Blue, starts, updates, fades, 25*unit.NauticalMile, 5*unit.Degree, 1*unit.NauticalMile, false, nil)
-	rdr.SetBullseye(orb.Point{30.0, 40.0}, coalitions.Blue)
+	rdr := radar.New(coalitions.Blue, starts, updates, fades, 25*unit.NauticalMile, 5*unit.Degree, 1*unit.NauticalMile, enableTerrainDetection, nil)
 	rdr.SetBullseye(orb.Point{35.0, 33.0}, coalitions.Red)
+	rdr.SetBullseye(bullseye, coalitions.Blue)
 	rdr.SetMissionTime(time.Now())
 	ctx, cancel := context.WithCancel(context.Background())
 	t.Cleanup(cancel)

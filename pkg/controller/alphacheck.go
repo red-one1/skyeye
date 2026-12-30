@@ -21,7 +21,7 @@ func (c *Controller) HandleAlphaCheck(ctx context.Context, request *brevity.Alph
 		return
 	}
 	bullseye := c.scope.Bullseye(trackfile.Contact.Coalition)
-	location := trackfile.Bullseye(bullseye)
+	location := trackfile.Bullseye(bullseye, c.withProjection())
 	c.calls <- NewCall(ctx, brevity.AlphaCheckResponse{
 		Callsign: foundCallsign,
 		Status:   true,
