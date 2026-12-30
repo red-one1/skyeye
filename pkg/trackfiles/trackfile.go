@@ -159,7 +159,7 @@ func (t *Trackfile) computeCourse(opts ...spatial.Option) bearings.Bearing {
 }
 
 // Direction returns the cardinal direction that the track is moving in, or [brevity.UnknownDirection] if the track is not moving faster than 1 m/s.
-func (t *Trackfile) Direction() brevity.Track {
+func (t *Trackfile) Direction(opts ...spatial.Option) brevity.Track {
 	t.lock.RLock()
 	defer t.lock.RUnlock()
 	if t.track.Len() < 2 {
@@ -169,7 +169,7 @@ func (t *Trackfile) Direction() brevity.Track {
 		return brevity.UnknownDirection
 	}
 
-	return brevity.TrackFromBearing(t.computeCourse())
+	return brevity.TrackFromBearing(t.computeCourse(opts...))
 }
 
 // groundSpeed returns the approximate ground speed of the track in two dimensions. Caller must hold t.lock.

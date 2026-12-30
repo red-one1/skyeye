@@ -10,6 +10,8 @@ import (
 	"github.com/dharmab/skyeye/pkg/bearings"
 	"github.com/dharmab/skyeye/pkg/brevity"
 	"github.com/dharmab/skyeye/pkg/encyclopedia"
+	"github.com/dharmab/skyeye/pkg/spatial"
+	"github.com/dharmab/skyeye/pkg/spatial/projections"
 	"github.com/dharmab/skyeye/pkg/trackfiles"
 	"github.com/martinlindhe/unit"
 	"github.com/paulmach/orb"
@@ -25,6 +27,8 @@ type group struct {
 	aspect      *brevity.Aspect
 	declaration brevity.Declaration
 	mergedWith  int
+	// projection is the map projection used to compute the contacts' courses. If nil, spherical Earth calculations are used.
+	projection projections.Projection
 }
 
 var _ brevity.Group = &group{}
@@ -80,7 +84,7 @@ func (g *group) altitudes() []unit.Length {
 func (g *group) circularMean() (bearings.Bearing, float64) {
 	var sumOfSines, sumOfCosines float64
 	for _, tf := range g.contacts {
-		radians := tf.Course().Value().Radians()
+		radians := tf.Course(spatial.WithProjection(g.projection)).Value().Radians()
 		sumOfSines += math.Sin(radians)
 		sumOfCosines += math.Cos(radians)
 	}

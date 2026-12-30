@@ -97,7 +97,7 @@ func (c *Controller) handleTankerVector(ctx context.Context, trackfile *trackfil
 	distance := spatial.Distance(origin, tankerPoint, c.withProjection())
 	altitude := tanker.LastKnown().Altitude
 	response.BRA = brevity.NewBRA(bearing, distance, altitude)
-	response.Track = tanker.Direction()
+	response.Track = tanker.Direction(c.withProjection())
 
 	c.calls <- NewCall(ctx, *response)
 }

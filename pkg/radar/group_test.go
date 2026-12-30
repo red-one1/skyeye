@@ -123,3 +123,32 @@ func TestGroupTrack(t *testing.T) {
 		})
 	}
 }
+
+func TestGroupTrack_UsesMapProjection(t *testing.T) {
+	t.Parallel()
+	bullseye := orb.Point{33.0, 69.0}
+	now := time.Date(2025, time.June, 1, 0, 0, 0, 0, time.UTC)
+	// Flying due east, which is northeast on the Kola map after correcting for declination.
+	tf := trackfiles.New(trackfiles.Labels{ID: 1, ACMIName: "F-15C", Name: "Eagle", Coalition: coalitions.Blue})
+	tf.Update(trackfiles.Frame{Time: now, Point: orb.Point{33.99, 69.0}, Altitude: 20000 * unit.Foot})
+	tf.Update(trackfiles.Frame{Time: now.Add(time.Second), Point: orb.Point{34.0, 69.0}, Altitude: 20000 * unit.Foot})
+
+	for _, test := range []struct {
+		name                   string
+		enableTerrainDetection bool
+		expected               brevity.Track
+	}{
+		{name: "spherical", enableTerrainDetection: false, expected: brevity.East},
+		{name: "projected", enableTerrainDetection: true, expected: brevity.Northeast},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			t.Parallel()
+			r := New(coalitions.Blue, nil, nil, nil, 25*unit.NauticalMile, 5*unit.Degree, 1*unit.NauticalMile, test.enableTerrainDetection, nil)
+			r.SetMissionTime(now)
+			r.SetBullseye(bullseye, coalitions.Blue)
+
+			assert.Equal(t, test.expected, r.findGroupForAircraft(tf).Track())
+			assert.Equal(t, test.expected, tf.Direction(r.withProjection()))
+		})
+	}
+}

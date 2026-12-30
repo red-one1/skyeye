@@ -12,7 +12,6 @@ import (
 	"github.com/dharmab/skyeye/pkg/trackfiles"
 	"github.com/martinlindhe/unit"
 	"github.com/paulmach/orb"
-	"github.com/paulmach/orb/geo"
 	"github.com/paulmach/orb/planar"
 	"github.com/rs/zerolog/log"
 )
@@ -124,16 +123,17 @@ func (r *Radar) FindNearestGroupInSector(origin orb.Point, minAltitude, maxAltit
 	logger := log.With().Any("origin", origin).Stringer("bearing", bearing).Float64("arc", arc.Degrees()).Logger()
 
 	declination := r.Declination(origin)
-	bearing = bearing.Magnetic(declination)
+	bearing = bearing.True(declination)
 
 	ring := orb.Ring{origin}
 	for a := arc / 2; a > -arc/2; a -= arc / 10 {
 		ring = append(
 			ring,
-			geo.PointAtBearingAndDistance(
+			spatial.PointAtBearingAndDistance(
 				origin,
-				(bearing.Value()+a).Degrees(),
-				length.Meters(),
+				bearings.NewTrueBearing(bearing.Value()+a),
+				length,
+				r.withProjection(),
 			),
 		)
 	}

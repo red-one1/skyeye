@@ -89,3 +89,21 @@ func TestHandleStrobe_HostileOutsideCone(t *testing.T) {
 	assert.False(t, resp.Status)
 	assert.Nil(t, resp.Group)
 }
+
+func TestHandleStrobe_UsesMapProjection(t *testing.T) {
+	t.Parallel()
+	h := newKolaTestHarness(t, nil)
+	h.insertAircraft(t, "Eagle 1 Reaper", acmiF15C, coalitions.Blue, kolaBullseye)
+	h.insertAircraft(t, "Bandit 1", acmiSu27, coalitions.Red, orb.Point{34.0, 69.0})
+	bearing := 78.3*unit.Degree - h.rdr.Declination(kolaBullseye)
+
+	h.ctrl.HandleStrobe(h.ctx, &brevity.StrobeRequest{
+		Callsign: "eagle 1",
+		Bearing:  bearings.NewMagneticBearing(bearing),
+	})
+	got := h.expectResponse(t)
+	resp, ok := got.(brevity.StrobeResponse)
+	require.True(t, ok)
+	require.NotNil(t, resp.Group)
+	assert.InDelta(t, bearing.Degrees(), resp.Group.BRAA().Bearing().Degrees(), 1.0)
+}

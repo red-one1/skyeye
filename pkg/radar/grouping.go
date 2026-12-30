@@ -50,6 +50,7 @@ func (r *Radar) findGroupForAircraft(trackfile *trackfiles.Trackfile) *group {
 	grp := &group{
 		contacts:    make([]*trackfiles.Trackfile, 0),
 		declaration: brevity.Unable,
+		projection:  r.Projection(),
 	}
 	grp.contacts = append(grp.contacts, trackfile)
 	if !trackfile.IsLastKnownPointZero() {
